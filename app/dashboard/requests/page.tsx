@@ -8,7 +8,8 @@ import { supabase } from '@/lib/supabase';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Wrench, Calendar, MapPin, Clock, Package } from 'lucide-react';
-import { format } from 'date-fns';
+import { format as formatDate } from 'date-fns/format';
+import { ar } from 'date-fns/locale/ar';
 import { useTranslation } from 'react-i18next';
 
 interface MaintenanceRequest {
@@ -29,11 +30,28 @@ interface MaintenanceRequest {
 }
 
 export default function RequestsPage() {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const { user, loading: authLoading } = useAuth();
   const router = useRouter();
   const [requests, setRequests] = useState<MaintenanceRequest[]>([]);
   const [loading, setLoading] = useState(true);
+
+  // Helper function to format dates based on current language
+  const formatLocalizedDate = (date: Date) => {
+    const locale = i18n.language === 'ar' ? ar : undefined;
+    return formatDate(date, 'PPP', { locale });
+  };
+
+  // Helper function to get translated service name
+  const getServiceName = (serviceType: string) => {
+    // Convert service_type to lowercase and replace spaces with underscores
+    const serviceKey = serviceType.toLowerCase().replace(/\s+/g, '_');
+    const translationKey = `maintenance.services.${serviceKey}`;
+    const translated = t(translationKey);
+    
+    // If translation exists and is different from the key, use it; otherwise use original
+    return translated !== translationKey ? translated : serviceType;
+  };
 
   useEffect(() => {
     if (!authLoading && !user) {
@@ -122,11 +140,11 @@ export default function RequestsPage() {
                     <div>
                       <CardTitle className="text-xl flex items-center">
                         <Wrench className="h-5 w-5 mr-2 text-[#0d5a7d]" />
-                        {request.service_type}
+                        {getServiceName(request.service_type)}
                       </CardTitle>
                       <CardDescription className="flex items-center mt-2">
                         <Calendar className="h-4 w-4 mr-1" />
-                        {t('requests.requestedOn')} {format(new Date(request.created_at), 'PPP')}
+                        {t('requests.requestedOn')} {formatLocalizedDate(new Date(request.created_at))}
                       </CardDescription>
                     </div>
                     <Badge className={getStatusColor(request.status)}>
@@ -142,7 +160,7 @@ export default function RequestsPage() {
                         <div>
                           <p className="font-semibold text-slate-900 dark:text-white">{t('requests.preferredDate')}</p>
                           <p className="text-slate-600 dark:text-slate-400">
-                            {format(new Date(request.preferred_date), 'PPP')}
+                            {formatLocalizedDate(new Date(request.preferred_date))}
                           </p>
                         </div>
                       </div>

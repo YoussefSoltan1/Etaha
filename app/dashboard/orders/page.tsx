@@ -8,7 +8,8 @@ import { supabase } from '@/lib/supabase';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Package, Calendar, MapPin } from 'lucide-react';
-import { format } from 'date-fns';
+import { format as formatDate } from 'date-fns/format';
+import { ar } from 'date-fns/locale/ar';
 import { useTranslation } from 'react-i18next';
 
 interface Order {
@@ -33,11 +34,17 @@ interface Order {
 }
 
 export default function OrdersPage() {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const { user, loading: authLoading } = useAuth();
   const router = useRouter();
   const [orders, setOrders] = useState<Order[]>([]);
   const [loading, setLoading] = useState(true);
+
+  // Helper function to format dates based on current language
+  const formatLocalizedDate = (date: Date) => {
+    const locale = i18n.language === 'ar' ? ar : undefined;
+    return formatDate(date, 'PPP', { locale });
+  };
 
   useEffect(() => {
     if (!authLoading && !user) {
@@ -129,7 +136,7 @@ export default function OrdersPage() {
                       <CardTitle className="text-xl">{t('orders.orderNumber')} #{order.id.slice(0, 8)}</CardTitle>
                       <CardDescription className="flex items-center mt-2">
                         <Calendar className="h-4 w-4 mr-1" />
-                        {format(new Date(order.created_at), 'PPP')}
+                        {formatLocalizedDate(new Date(order.created_at))}
                       </CardDescription>
                     </div>
                     <Badge className={getStatusColor(order.status)}>
